@@ -14,13 +14,19 @@ def download():
     urls = load()["iedb"]["urls"]
     for kind, candidates in urls.items():
         dest = path("raw", SOURCE_ID, f"{kind}_full_v3.zip")
-        if dest.exists():
+        if dest.exists() and dest.stat().st_size > 0:
             continue
-        download_first(
-            SOURCE_ID, candidates, dest,
-            headers={"Referer": "https://www.iedb.org/database_export_v3.php"},
-            manual_hint=f"download {kind}_full_v3.zip from iedb.org/database_export_v3.php in a browser and place it in data/raw/iedb/",
-        )
+        dest.unlink(missing_ok=True)
+        try:
+            download_first(
+                SOURCE_ID, candidates, dest,
+                headers={"Referer": "https://www.iedb.org/database_export_v3.php"},
+                manual_hint=f"download {kind}_full_v3.zip from iedb.org/database_export_v3.php in a browser and place it in data/raw/iedb/",
+            )
+        except MissingInput as e:
+            if kind == "tcell":
+                raise
+            print(f"warning: {kind} download failed, continuing without it: {e}")
 
 
 def read_export(fp):
@@ -71,7 +77,7 @@ def clean():
     frames = []
     for kind in ("tcell", "bcell"):
         fp = path("raw", SOURCE_ID, f"{kind}_full_v3.zip")
-        if fp.exists():
+        if fp.exists() and fp.stat().st_size > 0:
             frames.append(extract(read_export(fp), kind))
     if not frames:
         raise MissingInput("No IEDB exports in data/raw/iedb. Run download or drop tcell_full_v3.zip / bcell_full_v3.zip there.")

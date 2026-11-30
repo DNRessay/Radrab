@@ -1,20 +1,64 @@
 import re
+import zipfile
 import pandas as pd
+import requests
 from ..config import load, path
 from ..errors import MissingInput
-from .base import download_first, pick
+from .base import UA, download_first, pick
 
 SOURCE_ID = "gwas"
 SPLIT = re.compile(r"\s*[,;]\s*|\s+-\s+")
+LISTING = "https://ftp.ebi.ac.uk/pub/databases/gwas/releases/latest/"
+HREF = re.compile(r'href="([^"?][^"]*)"')
+
+
+def list_dir(url):
+    r = requests.get(url, headers=UA, timeout=60)
+    r.raise_for_status()
+    return [h for h in HREF.findall(r.text) if not h.startswith(("/", "http", "?", "#"))]
+
+
+def find_associations(url, depth=1):
+    names = list_dir(url)
+    hits = [n for n in names if not n.endswith("/") and "association" in n.lower()
+            and "stud" not in n.lower() and n.lower().endswith((".tsv", ".txt", ".zip"))]
+    if hits:
+        hits.sort(key=lambda n: (not n.lower().endswith(".tsv"), "ontology" in n.lower(), len(n)))
+        return url + hits[0]
+    if depth > 0:
+        for d in [n for n in names if n.endswith("/")]:
+            found = find_associations(url + d, depth - 1)
+            if found:
+                return found
+    return None
 
 
 def download():
     dest = path("raw", SOURCE_ID, "associations.tsv")
-    if not dest.exists():
-        download_first(
-            SOURCE_ID, load()["gwas"]["urls"], dest,
-            manual_hint="download the associations TSV from ebi.ac.uk/gwas/docs/file-downloads and save it as data/raw/gwas/associations.tsv",
-        )
+    if dest.exists() and dest.stat().st_size > 0:
+        return
+    cfg = load()["gwas"]
+    candidates = []
+    try:
+        found = find_associations(cfg.get("listing_url", LISTING))
+        if found:
+            candidates.append(found)
+    except requests.RequestException:
+        pass
+    candidates += cfg.get("urls", [])
+    tmp = path("raw", SOURCE_ID, "associations.download")
+    used = download_first(
+        SOURCE_ID, candidates, tmp,
+        manual_hint="download the associations TSV from ebi.ac.uk/gwas/docs/file-downloads and save it as data/raw/gwas/associations.tsv",
+    )
+    if zipfile.is_zipfile(tmp):
+        with zipfile.ZipFile(tmp) as z:
+            name = next(n for n in z.namelist() if n.lower().endswith((".tsv", ".txt")))
+            dest.write_bytes(z.read(name))
+        tmp.unlink()
+    else:
+        tmp.replace(dest)
+    return used
 
 
 def extract(df, trait_regex):

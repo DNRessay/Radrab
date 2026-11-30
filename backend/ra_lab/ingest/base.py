@@ -40,6 +40,9 @@ def record(source, url, dest, sha256):
 
 def download_file(source, url, dest, params=None, headers=None):
     sha = fetch(url, dest, params, headers)
+    if Path(dest).stat().st_size == 0:
+        Path(dest).unlink()
+        raise requests.RequestException(f"empty response from {url}")
     record(source, url, dest, sha)
     return sha
 
