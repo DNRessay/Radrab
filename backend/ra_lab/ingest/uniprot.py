@@ -1,0 +1,55 @@
+import re
+import pandas as pd
+import requests
+from ..config import path
+
+SOURCE_ID = "uniprot"
+
+ALIASES = [
+    ("COL2A1", r"collagen.{0,12}(type\s*)?(ii|2)\b|\bcii\b|collagen alpha-1\(ii\)"),
+    ("VIM", r"vimentin"),
+    ("FGA", r"fibrinogen.{0,10}alpha"),
+    ("FGB", r"fibrinogen.{0,10}beta"),
+    ("FGG", r"fibrinogen.{0,10}gamma"),
+    ("FGA", r"fibrinogen(?!.{0,10}(beta|gamma))"),
+    ("ENO1", r"enolase"),
+    ("FLG", r"filaggrin|profilaggrin"),
+    ("ACAN", r"aggrecan|cartilage proteoglycan"),
+    ("CHI3L1", r"gp-?39|chitinase-3-like"),
+    ("HSPA5", r"\bbip\b|78 kda glucose|heat shock 70.*grp78"),
+    ("CAST", r"calpastatin"),
+    ("FN1", r"fibronectin"),
+    ("TNC", r"tenascin"),
+    ("HIST1H2BC", r"histone h2b"),
+]
+
+
+def antigen_gene(name):
+    if not isinstance(name, str):
+        return None
+    for gene, rx in ALIASES:
+        if re.search(rx, name, re.I):
+            return gene
+    return None
+
+
+def download():
+    pass
+
+
+def clean():
+    rows = []
+    for gene in sorted({g for g, _ in ALIASES}):
+        r = requests.get(
+            "https://rest.uniprot.org/uniprotkb/search",
+            params={"query": f"gene_exact:{gene} AND organism_id:9606 AND reviewed:true",
+                    "fields": "accession,gene_primary,protein_name", "format": "tsv", "size": 1},
+            timeout=60,
+        )
+        r.raise_for_status()
+        lines = r.text.strip().splitlines()
+        if len(lines) > 1:
+            acc, g, name = (lines[1].split("\t") + ["", "", ""])[:3]
+            rows.append({"gene": gene, "uniprot": acc, "protein_name": name})
+    pd.DataFrame(rows).to_parquet(path("processed", "antigen_map.parquet"), index=False)
+    return len(rows)

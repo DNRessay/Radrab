@@ -1,0 +1,6 @@
+pandas
+pyarrow
+requests
+pyyaml
+scipy
+pytest

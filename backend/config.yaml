@@ -1,0 +1,49 @@
+seed: 42
+paths:
+  raw: data/raw
+  processed: data/processed
+  results: data/results
+  frontend_data: ../frontend/public/data
+sources:
+  iedb: {status: code_written_untested}
+  imgt_hla: {status: verified_real_data}
+  allele_freq: {status: manual_drop_required}
+  gwas: {status: code_written_untested}
+  geo: {status: needs_verified_accessions}
+  trials: {status: code_written_untested}
+  uniprot: {status: code_written_untested}
+iedb:
+  urls:
+    tcell: https://www.iedb.org/downloader.php?file_name=doc/tcell_full_v3.zip
+    bcell: https://www.iedb.org/downloader.php?file_name=doc/bcell_full_v3.zip
+gwas:
+  url: https://www.ebi.ac.uk/gwas/api/search/downloads/alternative
+  trait_regex: rheumatoid arthritis
+geo:
+  datasets: []
+  # example entry, fill only after verifying tissue, platform, labels:
+  # - accession: GSE00000
+  #   case_regex: "rheumatoid arthritis|\\bRA\\b"
+  #   control_regex: "healthy|normal|control"
+  #   log2: true
+trials:
+  condition: rheumatoid arthritis
+  intervention_terms: ["CAR T", "chimeric antigen receptor", "regulatory T cell", "tolerogenic", "tolerizing", "liposome", "mRNA", "lipid nanoparticle", "dendritic cell"]
+binding:
+  predictor: iedb_api
+  alleles: ["DRB1*01:01", "DRB1*04:01", "DRB1*04:04", "DRB1*04:05", "DRB1*04:08", "DRB1*10:01", "DRB1*14:02"]
+  binder_rank_threshold: 10
+  peptide_min_len: 9
+  peptide_max_len: 30
+antigens:
+  weights: {epitopes: 0.6, expression: 0.3, gwas: 0.1}
+structure:
+  top_n: 10
+validation:
+  benchmark_antigens: [COL2A1, VIM]
+  benchmark_allele: "DRB1*04:01"
+  min_benchmark_binder_fraction: 0.5
+  min_auc: 0.65
+  min_labeled_pairs: 20
+export:
+  max_peptides: 300

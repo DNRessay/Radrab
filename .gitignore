@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+.pytest_cache/
+backend/data/raw/*
+backend/data/processed/*
+backend/data/results/*
+!backend/data/raw/.gitkeep
+!backend/data/processed/.gitkeep
+!backend/data/results/.gitkeep
+*.duckdb
+.DS_Store
+frontend/node_modules/
+frontend/dist/
+frontend/.wrangler/
+*.tsbuildinfo
