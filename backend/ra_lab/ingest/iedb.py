@@ -4,7 +4,7 @@ import pandas as pd
 from ..config import load, path
 from ..errors import MissingInput
 from .. import hla
-from .base import download_file, pick
+from .base import download_first, pick
 
 SOURCE_ID = "iedb"
 AA = re.compile(r"^[ACDEFGHIKLMNPQRSTVWY]+$")
@@ -12,11 +12,15 @@ AA = re.compile(r"^[ACDEFGHIKLMNPQRSTVWY]+$")
 
 def download():
     urls = load()["iedb"]["urls"]
-    for kind, url in urls.items():
+    for kind, candidates in urls.items():
         dest = path("raw", SOURCE_ID, f"{kind}_full_v3.zip")
         if dest.exists():
             continue
-        download_file(SOURCE_ID, url, dest)
+        download_first(
+            SOURCE_ID, candidates, dest,
+            headers={"Referer": "https://www.iedb.org/database_export_v3.php"},
+            manual_hint=f"download {kind}_full_v3.zip from iedb.org/database_export_v3.php in a browser and place it in data/raw/iedb/",
+        )
 
 
 def read_export(fp):

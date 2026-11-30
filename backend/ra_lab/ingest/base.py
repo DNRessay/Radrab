@@ -4,13 +4,19 @@ from datetime import datetime, timezone
 from pathlib import Path
 import requests
 from ..config import path
+from ..errors import MissingInput
+
+UA = {
+    "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+    "Accept": "*/*",
+}
 
 
-def fetch(url, dest, params=None):
+def fetch(url, dest, params=None, headers=None):
     dest = Path(dest)
     dest.parent.mkdir(parents=True, exist_ok=True)
     h = hashlib.sha256()
-    with requests.get(url, params=params, stream=True, timeout=180) as r:
+    with requests.get(url, params=params, headers={**UA, **(headers or {})}, stream=True, timeout=180) as r:
         r.raise_for_status()
         with open(dest, "wb") as f:
             for chunk in r.iter_content(1 << 20):
@@ -32,10 +38,23 @@ def record(source, url, dest, sha256):
     mp.write_text(json.dumps(data, indent=2))
 
 
-def download_file(source, url, dest, params=None):
-    sha = fetch(url, dest, params)
+def download_file(source, url, dest, params=None, headers=None):
+    sha = fetch(url, dest, params, headers)
     record(source, url, dest, sha)
     return sha
+
+
+def download_first(source, urls, dest, headers=None, manual_hint=""):
+    urls = [urls] if isinstance(urls, str) else list(urls)
+    errors = []
+    for u in urls:
+        try:
+            download_file(source, u, dest, headers=headers)
+            return u
+        except requests.RequestException as e:
+            errors.append(f"{u} -> {e}")
+            Path(dest).unlink(missing_ok=True)
+    raise MissingInput("all URLs failed: " + " | ".join(errors) + (" | " + manual_hint if manual_hint else ""))
 
 
 def pick(columns, *token_sets):

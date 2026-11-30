@@ -2,7 +2,7 @@ import re
 import pandas as pd
 from ..config import load, path
 from ..errors import MissingInput
-from .base import download_file, pick
+from .base import download_first, pick
 
 SOURCE_ID = "gwas"
 SPLIT = re.compile(r"\s*[,;]\s*|\s+-\s+")
@@ -11,7 +11,10 @@ SPLIT = re.compile(r"\s*[,;]\s*|\s+-\s+")
 def download():
     dest = path("raw", SOURCE_ID, "associations.tsv")
     if not dest.exists():
-        download_file(SOURCE_ID, load()["gwas"]["url"], dest)
+        download_first(
+            SOURCE_ID, load()["gwas"]["urls"], dest,
+            manual_hint="download the associations TSV from ebi.ac.uk/gwas/docs/file-downloads and save it as data/raw/gwas/associations.tsv",
+        )
 
 
 def extract(df, trait_regex):

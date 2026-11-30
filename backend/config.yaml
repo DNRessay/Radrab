@@ -14,10 +14,15 @@ sources:
   uniprot: {status: code_written_untested}
 iedb:
   urls:
-    tcell: https://www.iedb.org/downloader.php?file_name=doc/tcell_full_v3.zip
-    bcell: https://www.iedb.org/downloader.php?file_name=doc/bcell_full_v3.zip
+    tcell:
+      - https://www.iedb.org/downloader.php?file_name=doc/tcell_full_v3.zip
+      - https://www.iedb.org/downloader.php?file_name=doc/tcell_full_v3.zip&type=zip
+    bcell:
+      - https://www.iedb.org/downloader.php?file_name=doc/bcell_full_v3.zip
 gwas:
-  url: https://www.ebi.ac.uk/gwas/api/search/downloads/alternative
+  urls:
+    - https://ftp.ebi.ac.uk/pub/databases/gwas/releases/latest/gwas-catalog-associations_ontology-annotated.tsv
+    - https://www.ebi.ac.uk/gwas/api/search/downloads/alternative
   trait_regex: rheumatoid arthritis
 geo:
   datasets: []
