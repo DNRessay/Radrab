@@ -1,0 +1,66 @@
+name: Pipeline
+
+on:
+  workflow_dispatch:
+    inputs:
+      refresh_data:
+        description: Re-download and re-clean every source (otherwise reuse data stored in the database)
+        type: boolean
+        default: false
+
+concurrency:
+  group: pipeline
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  DATABASE_URL: ${{ secrets.DATABASE_URL }}
+  FORCE_INGEST: ${{ inputs.refresh_data && '1' || '' }}
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: pip install -r requirements.txt
+      - name: Restore data from database
+        if: ${{ env.DATABASE_URL != '' }}
+        run: python -m ra_lab.cli db-pull
+      - name: Run pipeline
+        run: python -m ra_lab.cli run-all
+      - name: Save data to database
+        if: ${{ always() && env.DATABASE_URL != '' }}
+        run: python -m ra_lab.cli db-push
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: results
+          path: |
+            backend/data/results
+            backend/data/raw/manifest.json
+          retention-days: 30
+      - name: Commit exported data
+        if: success()
+        working-directory: .
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add frontend/public/data
+          git diff --cached --quiet || (git commit -m "Update exported data" && git pull --rebase origin "${GITHUB_REF_NAME}" && git push)
+
+  deploy:
+    needs: run
+    uses: ./.github/workflows/deploy.yml
+    secrets: inherit
