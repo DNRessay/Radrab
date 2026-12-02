@@ -54,3 +54,9 @@ ingest: imgt_hla, iedb, allele_freq, gwas, geo, trials, uniprot. Analysis: quali
 1. Clone the repo in Colab, `pip install -r backend/requirements.txt`, run through `analyze structure`.
 2. Install a structure predictor (Boltz, Chai, or AlphaFold-Multimer) and run it on each YAML. The Boltz YAML format and CLI are UNVERIFIED here, check the current Boltz docs.
 3. Known gap: IMGT sequences include the signal peptide and the extracellular/transmembrane tail. Trim to the extracellular domain before prediction. Not implemented.
+
+## Persistence and CI (added 2026-12-02)
+
+- `ra_lab/store.py` copies processed and results tables to Neon Postgres (`processed__<name>`, `results__<name>`, plus a `kv` table for JSON results). `DATABASE_URL` selects the database. geo expression tables and the binding matrix are not stored.
+- `.github/workflows/`: `ci.yml` (tests and build), `pipeline.yml` (manual full run, commits exported JSON, calls deploy), `deploy.yml` (Cloudflare Pages).
+- `backend/inputs/` holds manual, committed inputs such as `allele_freq.csv`.

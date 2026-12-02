@@ -18,11 +18,11 @@ Legend: `[x]` done and tested as stated, `[ ]` open.
 
 - [x] P1-01 imgt_hla ingest, run on real data (28,171 two-field alleles)
 - [x] P1-02 iedb ingest code (synthetic-tested)
-- [ ] P1-03 Run iedb ingest on the real export, fix column matching, check RA filter and host filter
+- [x] P1-03 IEDB ingest run on the real export: 1,406 RA human rows, 392 citrullinated, modified peptides parsed
 - [x] P1-04 allele_freq manual-drop loader (synthetic-tested)
 - [ ] P1-05 Obtain allele frequency CSV for as many populations as possible
 - [x] P1-06 gwas ingest code (synthetic-tested)
-- [ ] P1-07 Run gwas ingest on the real download
+- [x] P1-07 GWAS ingest run on the real download: 5,413 RA gene rows
 - [x] P1-08 geo series-matrix parser, labeller, differential expression (synthetic-tested)
 - [ ] P1-09 Pick and verify GEO RA accessions, add to config.yaml (and probe maps if needed)
 - [x] P1-10 trials ingest code (synthetic-tested)
@@ -37,12 +37,12 @@ Legend: `[x]` done and tested as stated, `[ ]` open.
 - [x] P2-02 RA vs control expression per GEO dataset (Welch t-test, log2FC)
 - [x] P2-03 GWAS gene hits per antigen
 - [x] P2-04 Weighted antigen score with renormalised weights
-- [ ] P2-05 Run on real data, sanity-check the ranking by hand
+- [x] P2-05 Ran on real data (epitopes only, no GEO yet); ranking looks plausible. Open: count independent studies, not just unique epitopes
 
 ## Phase 3: Epitope-HLA binding
 
 - [x] P3-01 Predictor interface: IEDB API client and precomputed CSV loader
-- [ ] P3-02 Verify IEDB MHC-II API parameters and output columns, or switch to `precomputed` with NetMHCIIpan output from Colab
+- [x] P3-02 IEDB MHC-II API verified with one call (output has seq_num and rank); batching added
 - [x] P3-03 Binding long table, matrix, binder flag
 - [x] P3-04 Accuracy report vs IEDB labels (AUC)
 - [ ] P3-05 Run on real peptides, review accuracy
@@ -83,8 +83,12 @@ Legend: `[x]` done and tested as stated, `[ ]` open.
 - [ ] P8-04 Create Cloudflare Pages project, set CI variables, first deploy
 - [ ] P8-05 Final README pass and limitations section
 - [ ] P8-06 Open-source release
+- [x] P8-07 GitHub Actions: ci.yml, pipeline.yml, deploy.yml
+- [x] P8-08 Neon Postgres store (db-pull, db-push) and strict run-all exit codes
+- [ ] P8-09 Add secrets DATABASE_URL, CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID and variable CF_PAGES_PROJECT; run the Pipeline workflow once
 
 ## Progress Log
 
 - 2026-11-29: Skeleton and docs created.
 - 2026-11-29: Implemented Phases 0-8 code, React frontend, CI. Only IMGT/HLA ran on real data (sandbox reached only GitHub and npm). All other sources and the IEDB predictor API are unverified. Next: P0-05, P1-03, P1-05, P1-09.
+- 2026-12-02: Ran IEDB, GWAS, IMGT, trials and UniProt on real data via Colab. Antigen ranking produced. Added batched IEDB predictions, Neon store and GitHub Actions workflows. Next: run binding on Actions, add backend/inputs/allele_freq.csv, pick GEO accessions.

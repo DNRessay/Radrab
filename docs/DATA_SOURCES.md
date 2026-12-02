@@ -28,3 +28,7 @@ Earlier notes suggested GSE93272 and GSE15573 (blood). UNVERIFIED. Before adding
 - Citrullination and other modifications are not represented in sequence-only binding predictions. `modified` flags rows where IEDB lists a modification.
 - Antigen name to gene mapping uses a curated alias table in `ingest/uniprot.py`. Review it against real IEDB antigen names.
 - Raw file hashes and access dates are logged in `backend/data/raw/manifest.json`.
+
+## Status update 2026-12-02
+
+Run on real data: imgt_hla, iedb (tcell export, browser headers needed, bcell download returns empty and is skipped), gwas (file found by reading the EBI directory listing), trials and uniprot (ran without errors, output not yet inspected). IEDB MHC-II API verified with one request. Still open: allele_freq CSV, GEO accessions, bcell export.
