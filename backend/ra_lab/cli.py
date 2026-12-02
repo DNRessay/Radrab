@@ -1,11 +1,21 @@
 import argparse
 import importlib
 import json
+import os
+import sys
 from .config import load, path
 from .errors import MissingInput
 
 INGEST = ["imgt_hla", "iedb", "allele_freq", "gwas", "geo", "trials", "uniprot"]
 ANALYSIS = ["quality", "antigens", "binding", "coverage", "structure", "therapy", "validate"]
+OUTPUTS = {
+    "imgt_hla": ["imgt_hla.parquet"],
+    "iedb": ["iedb_epitopes.parquet"],
+    "gwas": ["gwas_ra.parquet"],
+    "trials": ["trials.parquet"],
+    "uniprot": ["antigen_map.parquet"],
+}
+REQUIRED = ["imgt_hla", "iedb"]
 
 
 def status():
@@ -28,30 +38,47 @@ def attempt(label, fn):
     try:
         fn()
         print(f"ok   {label}")
-        return True
+        return "ok"
     except MissingInput as e:
         print(f"skip {label}: {e}")
+        return "skip"
     except Exception as e:
         print(f"FAIL {label}: {type(e).__name__}: {e}")
-    return False
+        return "fail"
+
+
+def have(name):
+    files = OUTPUTS.get(name)
+    return bool(files) and all(path("processed", f).exists() for f in files)
 
 
 def run_all():
+    force = os.environ.get("FORCE_INGEST") == "1"
+    fails = 0
     for name in INGEST:
-        if attempt(f"download {name}", lambda n=name: call("ingest", n, "download")):
-            attempt(f"clean {name}", lambda n=name: call("ingest", n, "clean"))
-        else:
-            attempt(f"clean {name}", lambda n=name: call("ingest", n, "clean"))
+        if have(name) and not force:
+            print(f"ok   {name}: using existing processed data")
+            continue
+        r1 = attempt(f"download {name}", lambda n=name: call("ingest", n, "download"))
+        r2 = attempt(f"clean {name}", lambda n=name: call("ingest", n, "clean"))
+        fails += [r1, r2].count("fail")
+    for name in REQUIRED:
+        if not have(name):
+            print(f"FAIL required source {name} has no processed data")
+            fails += 1
     for name in ANALYSIS:
-        attempt(f"analyze {name}", lambda n=name: call("analysis", n, "run"))
+        fails += attempt(f"analyze {name}", lambda n=name: call("analysis", n, "run")) == "fail"
     from . import export
-    attempt("export", export.run)
+    fails += attempt("export", export.run) == "fail"
+    if fails:
+        print(f"{fails} step(s) failed")
+        sys.exit(1)
 
 
 def main():
     p = argparse.ArgumentParser(prog="ra_lab")
     sub = p.add_subparsers(dest="cmd", required=True)
-    for c in ("status", "run-all", "export", "demo"):
+    for c in ("status", "run-all", "export", "demo", "db-push", "db-pull"):
         sub.add_parser(c)
     d = sub.add_parser("download")
     d.add_argument("source", choices=INGEST)
@@ -70,6 +97,12 @@ def main():
     elif args.cmd == "demo":
         from . import demo
         print(demo.run())
+    elif args.cmd == "db-push":
+        from . import store
+        print(store.push())
+    elif args.cmd == "db-pull":
+        from . import store
+        print(store.pull())
     elif args.cmd == "download":
         call("ingest", args.source, "download")
     elif args.cmd == "clean":
