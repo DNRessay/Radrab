@@ -1,5 +1,5 @@
 import pandas as pd
-from ..config import path
+from ..config import ROOT, path
 from ..errors import MissingInput
 from .. import hla
 
@@ -8,18 +8,25 @@ REQUIRED = ["population", "allele", "frequency"]
 HELP = (
     "allele_freq is a manual drop. Export HLA class II allele frequencies from allelefrequencies.net "
     "(or another source) as CSV with columns population, allele, frequency (0-1) and optional region, sample_size, "
-    "and save it as data/raw/allele_freq/allele_freq.csv"
+    "and save it as backend/inputs/allele_freq.csv (commit it) or data/raw/allele_freq/allele_freq.csv"
 )
 
 
+def locate():
+    for fp in (path("raw", SOURCE_ID, "allele_freq.csv"), ROOT / "inputs" / "allele_freq.csv"):
+        if fp.exists():
+            return fp
+    return None
+
+
 def download():
-    if not path("raw", SOURCE_ID, "allele_freq.csv").exists():
+    if locate() is None:
         raise MissingInput(HELP)
 
 
 def clean():
-    fp = path("raw", SOURCE_ID, "allele_freq.csv")
-    if not fp.exists():
+    fp = locate()
+    if fp is None:
         raise MissingInput(HELP)
     df = pd.read_csv(fp)
     missing = [c for c in REQUIRED if c not in df.columns]

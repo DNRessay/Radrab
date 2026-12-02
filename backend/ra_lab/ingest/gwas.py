@@ -10,6 +10,7 @@ SOURCE_ID = "gwas"
 SPLIT = re.compile(r"\s*[,;]\s*|\s+-\s+")
 LISTING = "https://ftp.ebi.ac.uk/pub/databases/gwas/releases/latest/"
 HREF = re.compile(r'href="([^"?][^"]*)"')
+CHUNK = 200_000
 
 
 def list_dir(url):
@@ -92,7 +93,8 @@ def clean():
     fp = path("raw", SOURCE_ID, "associations.tsv")
     if not fp.exists():
         raise MissingInput("data/raw/gwas/associations.tsv missing. Run download.")
-    df = pd.read_csv(fp, sep="\t", low_memory=False)
-    out = extract(df, load()["gwas"]["trait_regex"])
+    regex = load()["gwas"]["trait_regex"]
+    parts = [extract(chunk, regex) for chunk in pd.read_csv(fp, sep="\t", chunksize=CHUNK, low_memory=False)]
+    out = pd.concat(parts, ignore_index=True)
     out.to_parquet(path("processed", "gwas_ra.parquet"), index=False)
     return len(out)
