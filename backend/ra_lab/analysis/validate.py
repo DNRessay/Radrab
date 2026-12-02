@@ -45,8 +45,12 @@ def run():
             long = pd.read_parquet(bl)
             for gene in v["benchmark_antigens"]:
                 sub = long[(long["gene"] == gene) & (long["allele"] == v["benchmark_allele"])]
+                total = len(sub)
+                if "only_modified" in sub:
+                    sub = sub[~sub["only_modified"].fillna(False).astype(bool)]
                 if sub.empty:
-                    checks.append(check(f"predicted_binders_{gene}", "skipped", "no predictions for gene/allele"))
+                    detail = "no predictions for gene/allele" if total == 0 else f"all {total} predictions are for modified-only peptides, which sequence predictors cannot score"
+                    checks.append(check(f"predicted_binders_{gene}", "skipped", detail))
                 else:
                     frac = float(sub["binder"].mean())
                     checks.append(check(f"predicted_binders_{gene}", "pass" if frac >= v["min_benchmark_binder_fraction"] else "fail",

@@ -7,10 +7,20 @@ from ..errors import MissingInput
 from ..ingest.uniprot import antigen_gene
 
 
+def human_only(ep):
+    if "species" in ep and ep["species"].notna().any():
+        return ep[ep["species"].astype(str).str.contains("homo sapiens", case=False, na=False)]
+    return ep
+
+
 def epitope_table(ep):
+    ep = human_only(ep)
     ep = ep.assign(gene=ep["antigen"].map(antigen_gene)).dropna(subset=["gene"])
+    if "citrullinated" not in ep:
+        ep = ep.assign(citrullinated=False)
     g = ep.groupby("gene").agg(
         n_epitopes=("peptide", "nunique"),
+        n_citrullinated=("citrullinated", lambda s: int(s.fillna(False).astype(bool).sum())),
         n_records=("peptide", "size"),
         n_drb1_alleles=("allele", lambda s: s.dropna().loc[lambda x: x.str.startswith("DRB1*")].nunique()),
         n_positive=("qualitative", lambda s: int(s.astype(str).str.startswith("Positive").sum())),

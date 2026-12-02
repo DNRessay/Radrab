@@ -33,3 +33,27 @@ def test_epitope_table_maps_genes():
     out = iedb.extract(real_frame(), "tcell")
     t = antigens.epitope_table(out)
     assert set(t["gene"]) == {"COL2A1", "VIM"}
+
+
+def test_modified_peptides_are_kept():
+    f = real_frame()
+    extra = f.iloc[[1]].copy()
+    extra["Epitope | Name"] = "VVLLVATEGRVRVNSAYQDK + CITR(R10)"
+    extra["Epitope | Modifications"] = "Citrullination|CITR"
+    extra["Epitope | Molecule Parent"] = "Aggrecan core protein"
+    f = pd.concat([f, extra], ignore_index=True)
+    out = iedb.extract(f, "tcell")
+    row = out[out["peptide"] == "VVLLVATEGRVRVNSAYQDK"].iloc[0]
+    assert row["mod_detail"] == "CITR(R10)"
+    assert bool(row["modified"]) and bool(row["citrullinated"])
+    assert "+" not in "".join(out["peptide"])
+
+
+def test_human_only_and_new_aliases():
+    from ra_lab.ingest.uniprot import antigen_gene
+    ep = pd.DataFrame({"peptide": ["AAAAAAAAA", "CCCCCCCCC"], "antigen": ["Vimentin", "Vimentin"],
+                       "species": ["Homo sapiens", "Escherichia coli"], "allele": [None, None], "qualitative": ["Positive", "Positive"]})
+    assert list(antigens.human_only(ep)["peptide"]) == ["AAAAAAAAA"]
+    assert antigen_gene("Protein-arginine deiminase type-4") == "PADI4"
+    assert antigen_gene("Stromelysin-1") == "MMP3"
+    assert antigen_gene("Chaperonin GroEL 2") is None

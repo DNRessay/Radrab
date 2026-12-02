@@ -21,6 +21,13 @@ ALIASES = [
     ("FN1", r"fibronectin"),
     ("TNC", r"tenascin"),
     ("HIST1H2BC", r"histone h2b"),
+    ("PADI4", r"arginine deiminase type[- ]?4|peptidylarginine deiminase.{0,8}4|\bpadi4\b"),
+    ("HSPD1", r"60 kda heat shock protein|\bhsp60\b"),
+    ("SPTAN1", r"spectrin alpha chain"),
+    ("IGHG1", r"immunoglobulin heavy constant gamma 1"),
+    ("HNRNPA2B1", r"heterogeneous nuclear ribonucleoproteins? a2"),
+    ("MMP3", r"stromelysin"),
+    ("FBN1", r"fibrillin-1"),
 ]
 
 

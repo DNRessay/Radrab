@@ -76,18 +76,22 @@ def extract(df, assay_type):
         if c is not None:
             antigen = sub[c] if antigen is None else antigen.fillna(sub[c])
     mods = sub[c_mod] if c_mod else pd.Series(None, index=sub.index, dtype=object)
+    parsed = sub[c_pep].astype(str).str.strip().str.upper().str.extract(r"^([A-Z]+)(?:\s*\+\s*(.+))?$")
+    detail = parsed[1]
     out = pd.DataFrame({
-        "peptide": sub[c_pep].astype(str).str.strip().str.upper(),
+        "peptide": parsed[0],
+        "mod_detail": detail,
         "antigen": antigen,
         "species": sub[c_spc] if c_spc else None,
         "allele_raw": sub[c_all] if c_all else None,
         "mhc_class": sub[c_cls] if c_cls else None,
         "qualitative": sub[c_qual] if c_qual else None,
-        "modified": mods.notna(),
-        "citrullinated": mods.astype(str).str.contains("citrull|deimin", case=False, na=False),
+        "modified": mods.notna() | detail.notna(),
+        "citrullinated": mods.astype(str).str.contains("citrull|deimin", case=False, na=False)
+        | detail.astype(str).str.contains("CITR", na=False),
     })
     out["assay_type"] = assay_type
-    out = out[out["peptide"].map(lambda s: bool(AA.match(s)))]
+    out = out[out["peptide"].map(lambda s: isinstance(s, str) and bool(AA.match(s)))]
     out["allele"] = out["allele_raw"].map(hla.normalize) if c_all else None
     return out.reset_index(drop=True)
 
