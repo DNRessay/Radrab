@@ -17,16 +17,26 @@ docs/       Plan, MVP, tasks, data sources, architecture, decisions, AI context
 ```
 make setup
 make test
-make run        # run-all: ingest, analyse, validate, export to frontend/public/data
+make run        # run-all (needs the source data; use the Pipeline workflow for the full run): ingest, analyse, validate, export to frontend/public/data
 make demo       # synthetic data to preview the UI (clearly labelled in the UI)
 make dev        # frontend dev server
 ```
 
 Single steps: `cd backend && python -m ra_lab.cli status | download <src> | clean <src> | analyze <step> | export`
 
-## Deploy
+## Database
 
-GitLab CI (`.gitlab-ci.yml`) tests the backend, builds the frontend, and runs `wrangler pages deploy` on the default branch. Set `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `CF_PAGES_PROJECT`. Commit the exported JSON in `frontend/public/data/` so the deploy has data.
+Neon Postgres stores cleaned tables, results and the IEDB prediction cache, so reruns resume instead of starting over. Set `DATABASE_URL` (Neon connection string). `python -m ra_lab.cli db-pull` restores, `db-push` saves. Raw downloads are not stored.
+
+## GitHub Actions
+
+| Workflow | Trigger | What it does |
+|---|---|---|
+| ci.yml | push, PR | backend tests, frontend build |
+| pipeline.yml | manual (Actions tab, Run workflow) | db-pull, run-all, db-push, commits exported JSON, then deploys |
+| deploy.yml | push to frontend/**, called by pipeline | builds the frontend and deploys to Cloudflare Pages |
+
+Secrets: `DATABASE_URL`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`. Variable: `CF_PAGES_PROJECT`. Manual inputs live in `backend/inputs/` (for example `allele_freq.csv`).
 
 ## Docs
 
