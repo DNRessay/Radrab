@@ -41,18 +41,29 @@ def read_export(fp):
     return df
 
 
+def find(cols, names, *token_sets):
+    for n in names:
+        if n in cols:
+            return n
+    return pick(cols, *token_sets)
+
+
 def extract(df, assay_type):
     cols = list(df.columns)
-    c_pep = pick(cols, ("epitope", "description"), ("epitope", "name"))
-    c_ant = pick(cols, ("epitope", "antigen", "name"), ("antigen", "name"), ("source", "antigen"))
-    c_all = pick(cols, ("mhc", "allele", "name"), ("mhc", "allele"))
-    c_qual = pick(cols, ("assay", "qualitative"), ("qualitative",))
-    c_mod = pick(cols, ("epitope", "modif"), ("modif",))
-    c_host = pick(cols, ("host", "name"))
-    disease_cols = [c for c in cols if "disease" in c.lower()]
+    c_pep = find(cols, ["Epitope | Name"], ("epitope", "description"), ("epitope", "name"))
+    c_par = find(cols, ["Epitope | Molecule Parent"], ("epitope", "molecule parent"), ("epitope", "antigen", "name"))
+    c_src = find(cols, ["Epitope | Source Molecule"], ("epitope", "source molecule"))
+    c_asy = find(cols, ["Assay Antigen | Molecule Parent"], ("assay antigen", "molecule parent"))
+    c_all = find(cols, ["MHC Restriction | Name"], ("mhc restriction", "name"), ("mhc", "allele"))
+    c_cls = find(cols, ["MHC Restriction | Class"], ("mhc restriction", "class"))
+    c_qual = find(cols, ["Assay | Qualitative Measurement"], ("assay", "qualitative"))
+    c_mod = find(cols, ["Epitope | Modifications"], ("epitope", "modifications"), ("epitope", "modif"))
+    c_spc = find(cols, ["Epitope | Species"], ("epitope", "species"))
+    c_host = find(cols, ["Host | Name"], ("host", "name"))
+    disease_cols = [c for c in cols if "disease" in c.lower() and "stage" not in c.lower() and "iri" not in c.lower()]
     if c_pep is None or not disease_cols:
         raise MissingInput(
-            f"IEDB {assay_type}: cannot find peptide or disease columns. Available: {cols[:60]}"
+            f"IEDB {assay_type}: cannot find peptide or disease columns. Available: {cols[:80]}"
         )
     mask = pd.Series(False, index=df.index)
     for c in disease_cols:
@@ -60,12 +71,20 @@ def extract(df, assay_type):
     if c_host is not None:
         mask &= df[c_host].astype(str).str.contains("homo sapiens", case=False, na=False)
     sub = df[mask]
+    antigen = None
+    for c in (c_par, c_src, c_asy):
+        if c is not None:
+            antigen = sub[c] if antigen is None else antigen.fillna(sub[c])
+    mods = sub[c_mod] if c_mod else pd.Series(None, index=sub.index, dtype=object)
     out = pd.DataFrame({
         "peptide": sub[c_pep].astype(str).str.strip().str.upper(),
-        "antigen": sub[c_ant].astype(str) if c_ant else None,
-        "allele_raw": sub[c_all].astype(str) if c_all else None,
-        "qualitative": sub[c_qual].astype(str) if c_qual else None,
-        "modified": sub[c_mod].notna() if c_mod else False,
+        "antigen": antigen,
+        "species": sub[c_spc] if c_spc else None,
+        "allele_raw": sub[c_all] if c_all else None,
+        "mhc_class": sub[c_cls] if c_cls else None,
+        "qualitative": sub[c_qual] if c_qual else None,
+        "modified": mods.notna(),
+        "citrullinated": mods.astype(str).str.contains("citrull|deimin", case=False, na=False),
     })
     out["assay_type"] = assay_type
     out = out[out["peptide"].map(lambda s: bool(AA.match(s)))]
