@@ -18,7 +18,7 @@ frontend-build:
   artifacts:
     paths: [frontend/dist]
 
-deploy-pages:
+deploy-worker:
   stage: deploy
   image: node:22
   needs: [frontend-build]
@@ -26,5 +26,5 @@ deploy-pages:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   script:
     - cd frontend
-    - npx wrangler pages deploy dist --project-name "$CF_PAGES_PROJECT" --branch main
-  # needs CI variables: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, CF_PAGES_PROJECT
+    - npx wrangler deploy
+  # needs CI variables: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
