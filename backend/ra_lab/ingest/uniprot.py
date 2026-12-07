@@ -1,7 +1,9 @@
 import re
+import time
 import pandas as pd
 import requests
 from ..config import path
+from .base import UA
 
 SOURCE_ID = "uniprot"
 
@@ -30,6 +32,8 @@ ALIASES = [
     ("FBN1", r"fibrillin-1"),
 ]
 
+URL = "https://rest.uniprot.org/uniprotkb/search"
+
 
 def antigen_gene(name):
     if not isinstance(name, str):
@@ -44,16 +48,29 @@ def download():
     pass
 
 
+def _get(session, params, tries=5):
+    for i in range(tries):
+        try:
+            r = session.get(URL, params=params, timeout=60)
+            r.raise_for_status()
+            return r
+        except requests.RequestException:
+            if i == tries - 1:
+                raise
+            time.sleep(2 ** i)
+
+
 def clean():
     rows = []
+    s = requests.Session()
+    s.headers.update(UA)
     for gene in sorted({g for g, _ in ALIASES}):
-        r = requests.get(
-            "https://rest.uniprot.org/uniprotkb/search",
-            params={"query": f"gene_exact:{gene} AND organism_id:9606 AND reviewed:true",
-                    "fields": "accession,gene_primary,protein_name", "format": "tsv", "size": 1},
-            timeout=60,
-        )
-        r.raise_for_status()
+        r = _get(s, {
+            "query": f"gene_exact:{gene} AND organism_id:9606 AND reviewed:true",
+            "fields": "accession,gene_primary,protein_name",
+            "format": "tsv",
+            "size": 1,
+        })
         lines = r.text.strip().splitlines()
         if len(lines) > 1:
             acc, g, name = (lines[1].split("\t") + ["", "", ""])[:3]
