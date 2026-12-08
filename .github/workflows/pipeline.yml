@@ -22,7 +22,7 @@ env:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: backend
@@ -39,6 +39,7 @@ jobs:
         run: python -m ra_lab.cli db-pull
       - name: Run pipeline
         run: python -m ra_lab.cli run-all
+        timeout-minutes: 20
       - name: Save data to database
         if: ${{ always() && env.DATABASE_URL != '' }}
         run: python -m ra_lab.cli db-push
@@ -59,8 +60,3 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add frontend/public/data
           git diff --cached --quiet || (git commit -m "Update exported data" && git pull --rebase origin "${GITHUB_REF_NAME}" && git push)
-
-  deploy:
-    needs: run
-    uses: ./.github/workflows/deploy.yml
-    secrets: inherit
