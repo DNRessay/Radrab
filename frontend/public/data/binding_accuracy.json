@@ -1,0 +1,1 @@
+{"n_labeled_pairs": 55, "n_positive": 34, "auc": 0.6337535014005602, "sensitivity_at_threshold": 0.6764705882352942, "note": "Unmodified peptides only. IEDB T-cell assay outcome is a proxy for presentation; a negative assay does not prove non-binding"}
