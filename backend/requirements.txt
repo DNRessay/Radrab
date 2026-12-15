@@ -1,8 +1,8 @@
-pandas
-pyarrow
-requests
-pyyaml
-scipy
-sqlalchemy
-psycopg2-binary
-pytest
+pandas==3.1.2
+pyarrow==26.0.1
+requests==2.34.2
+pyyaml==6.0.5
+scipy==1.18.1
+sqlalchemy==2.1.10
+psycopg2-binary==2.9.13
+pytest==9.2.0
